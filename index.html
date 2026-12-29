@@ -2938,6 +2938,180 @@ class PortraitFocus {
  }
 }
 </script>
+<script>// B-612 at orbital scale. One coloured mesh per port, sharing the sky paint.
+// Positions stay in the port's tangent frame. Bend the shore onto the globe
+// before projection, so the horizon never shows the underside of a flat disc.
+function makePortPainter(u){
+ const material=new T.ShaderMaterial({
+   uniforms:{paint:u.paint,ready:u.ready,tint:u.tint},vertexColors:true,side:T.DoubleSide,
+   vertexShader:`
+     attribute float finishKind;
+     varying vec3 pigment,point,n,up,eye;
+     varying float lit;
+     void main(){
+       float scale=length(modelViewMatrix[0].xyz);
+       vec3 p=position;
+       p.y-=.5*scale*dot(p.xz,p.xz);
+       vec4 v=modelViewMatrix*vec4(p,1.);
+       up=normalize(normalMatrix*vec3(p.x*scale,1.,p.z*scale));
+       eye=-v.xyz;n=normalize(normalMatrix*normal);
+       pigment=color;point=position;lit=finishKind;
+       gl_Position=projectionMatrix*v;
+     }`,
+   fragmentShader:`
+     uniform sampler2D paint;
+     uniform float ready;
+     uniform vec3 tint;
+     varying vec3 pigment,point,n,up,eye;
+     varying float lit;
+     void main(){
+       vec3 sun=normalize(vec3(-.66,.85,.24));
+       float day=smoothstep(-.42,.78,dot(up,sun));
+       float side=.5+.5*dot(gl_FrontFacing?n:-n,sun);
+       float haze=pow(1.-clamp(dot(up,normalize(eye)),0.,1.),3.);
+       // The same lower half of the panorama that supplies the planet.
+       vec2 uv=vec2(.45,.235)+vec2(point.x+.34*point.y,point.z+.72*point.y)*.0074;
+       float ink=texture2D(paint,uv).b*ready;
+       float relief=1.+(ink-.28*ready)*1.62;
+       vec3 col=pigment*(.36+.41*day+.35*side)*relief;
+       col+=tint*(.024+.105*ink)+vec3(.008,.022,.06)*haze;
+       col+=vec3(1.,.59,.22)*(.063*day*day*(side+.35*haze));
+       col=mix(col,pigment*1.38,lit);
+       gl_FragColor=vec4(col,1.);
+       #include <colorspace_fragment>
+     }`
+ })
+ const stroke=skin(6,5,(t,f)=>{
+   const r=.02+sin(PI*t)**.7
+   return [2*t-1,(sin(f*TAU)*r+.32*sin(PI*t)),cos(f*TAU)*r]
+ })
+ const kinds=[0,1,2,3,1,2,3,0]
+ return i=>paintedPort(material,stroke,kinds[i],i)
+}
+
+function paintedPort(material,brush,kind,id){
+ const m=new Model(),rnd=random(612+id*1771)
+ const pick=colors=>colors[Math.floor(rnd()*colors.length)]
+ const shore=[0x455395,0x5f69ae,0x858cd5,0x698ac8,0xaaa9de]
+ const pine=[0x263363,0x37417d,0x485b96,0x5379ae]
+ const petals=[0x9b78ae,0xb689ba,0xdca2bb,0xffccad]
+ const light=0xffce70,cream=0xffebad
+
+ // Tapered, slightly arched strokes with real volume, visible edge-on too.
+ function dab(color,x,y,z,w,h,d,turn=0,lean=0){
+   m.add(brush,color,x,y,z,w,h,d,0,turn,lean)
+ }
+ function coast(a,r){
+   const size=1+.075*sin(3*a+id)+.065*cos(5*a-id)+.036*sin(8*a+id*.8)
+   return [23*size*cos(a)*r,20*size*sin(a)*r]
+ }
+ const rise=r=>2.9-.82*r-3.4*r**5
+ const land=skin(11,64,(r,f)=>{
+   const [x,z]=coast(-f*TAU,r)
+   return [x,rise(r)+.28*sin(7*f*TAU+id)*r,z]
+ })
+ m.add(land,0x465185)
+ // Broken contours continue past the beach as pale, curved reflections.
+ for(let j=0;j<138;j++){
+   const a=j*2.4,r=.14+1.04*rnd(),span=.18+rnd()*.54
+   const water=r>.93
+   const color=water?pick([0x697bc4,0xb3b4e8,0x8ea8e4]):pick(shore)
+   const width=water?.009+rnd()*.018:.025+rnd()*.058
+   const stroke=skin(9,2,(t,f)=>{
+     const edge=sin(PI*t)**.65
+     const q=r+width*(f*2-1)*edge+.019*sin(5*t+a)
+     const [x,z]=coast(a+span*t,q)
+     return [x,water?.035+.11*edge:rise(q)+.09+(.24+.39*sin(PI*f))*edge,z]
+   })
+   m.add(stroke,color)
+ }
+ // The lane is a few curved, broken strokes, readable even from overhead.
+ for(let j=0;j<39;j++){
+   const x=-18+j*.67,z=1.7*sin(.28*x)-.25*x+(rnd()-.5)*1.35
+   const y=rise(Math.hypot(x,z)/23)+.36
+   m.surface=j%6===0?.74:.09
+   dab(pick([0xf9bd79,0xb18ca3,0xffdb90]),x,y,z,1.1+rnd(),.28,.26+rnd()*.46,.32-.4*cos(.28*x))
+ }
+ m.surface=0
+ function cypress(x,z,h){
+   const wind=.55+rnd()*.86
+   for(let j=0;j<6;j++){
+     const a=2.4*j,tip=j?h*(.52+.41*rnd()):h
+     const g=skin(8,5,(t,f)=>{
+       const r=(j?1.02:1.65)*(.02+sin(PI*t**.68)**.8)
+       return [wind*(t*t+.32*sin(t*7+a))+r*sin(TAU*f),tip*t,r*cos(TAU*f)]
+     })
+     m.add(g,pine[j?1+j%3:0],x+(j?sin(a):0),1.38,z+(j?cos(a):0))
+     if(j)dab(j%2?0x829ddd:0x6578af,x+1.59*sin(a),2+tip*.53,z+1.59*cos(a),tip*.37,.32,.36,a,1.36)
+   }
+ }
+ for(const [x,z,h] of [[-13,-5,12],[-10,-9,9],[-7,12,12],[4,14,8],[16,0,10],[13,6,8]])
+   cypress(x,z,h*(.82+.35*rnd()))
+ for(const [x,z] of [[-14,4],[-4,-14],[11,10],[15,-6]]){
+   for(let i=0;i<19;i++){
+     const a=i*2.4,r=rnd()*3
+     dab(pick(i<5?pine:petals),x+cos(a)*r,1.65+i*.19,z+sin(a)*r,2.4,.69,.93,a,.52)
+   }
+ }
+
+ // Keep the lit windows legible at a few pixels, without miniature railings.
+ function cottage(x,z,h){
+   m.box(0xc49fac,x,1+h*.5,z,5.6,h,5.1)
+   m.add(new T.CylinderGeometry(1,1,1,3),0xcbabb5,x,h+1.34,z,3.25,5.1,2.4,-PI/2)
+   for(const side of [-1,1]){
+     m.add(cube,side<0?0x43538c:0x646bb0,x+side*1.54,h+2,z,4.72,.66,6.2,0,0,-side*.72)
+     for(let j=0;j<7;j++){
+       const t=.38+rnd()*2.31
+       dab(pick(shore),x+side*t,h+3.84-.89*t,z-2.66+j*.88,1.85,.22,.39,.12,-side*.72)
+     }
+     m.surface=1
+     for(const dx of [-1.18,1.18]){
+       m.box(light,x+dx,h-.7,z+2.55*side,1,1.64,.27)
+       m.box(cream,x+2.8*side,h-.7,z+dx,.26,1.54,.9)
+     }
+     m.surface=0
+   }
+   dab(0xb1a6d5,x,h+3.77,z,3.6,.26,.41,PI/2)
+ }
+ cottage(-1,-8,6);cottage(7,7,5);cottage(-6,4,4.8)
+ const x=8,z=-6
+ let beacon=11
+ if(kind===0){
+   beacon=17.4
+   m.cone(0xdbc2b2,x,8.5,z,1.52,2.47,14,14)
+   for(let j=0;j<15;j++){
+     const a=j*2.4,y=5+rnd()*8,r=2.52-(y-1.5)*.068
+     dab(pick([0xb5a3c6,0xffdda5,0x9888aa]),x+r*cos(a),y,z-r*sin(a),2.11,.21,.37,a,1.62)
+   }
+   for(const y of [7,15.3,18.8])m.cone(0x4c5287,x,y,z,2.33,2.48,.87,14)
+   m.cone(0x454984,x,20,z,.2,2.7,2.8,12)
+   m.surface=1
+   m.cone(cream,x,beacon,z,1.67,1.87,2.58,12)
+   m.oval(light,x,21.65,z,.41,.7,.41)
+ }else if(kind===1){
+   m.cone(0x61649a,x,5,z,1.4,2.6,6)
+   m.surface=1
+   for(let i=0;i<2;i++)m.add(new T.TorusGeometry(4.2+i,.24,5,24),light,x,beacon,z,1,1,1,.64+i,1.85*i,.5)
+   m.oval(cream,x,beacon,z,2,2,2)
+ }else if(kind===2){
+   m.cone(0x684f80,x,6,z,.77,1.45,9)
+   for(let i=0;i<36;i++){
+     const a=i*2.4,r=rnd()*4.5
+     m.surface=i%7?0:1
+     dab(i%7?pick(petals):cream,x+r*cos(a),9+rnd()*5,z+r*sin(a),2.8,1.46,1.44,a,.5)
+   }
+ }else{
+   for(let i=0;i<16;i++){
+     const a=i*2.4,h=5+8*rnd()
+     dab(pick([0x549ed5,0x8ed6ed,0x97b4ff]),x+2*cos(a),2+h/2,z+2*sin(a),h/2,1,1,a,1.14+.4*rnd())
+   }
+ }
+ const port=m.finish()
+ port.children[0].material=material
+ glow(port,x,beacon,z,kind===0?17:12,kind===3?0x94cbff:0xffb24a,.77)
+ return port
+}
+</script>
 <script>// A second camera changes the scale of the view without rescaling the sea,
 // its collision tests, or the coordinates stored in a voyage.
 class PlanetView {
@@ -3061,9 +3235,9 @@ class PlanetView {
          gl_FragColor=vec4(col,1.);
          #include <colorspace_fragment>
        }`})))
-   // Small lantern ports on the curved horizon. Share the geometry already
-   // built for this chapter, omitting the interactive objects and point lights.
+   // Keep the orbital miniatures independent of the playable shores.
    this.islands=new T.Group();planet.add(this.islands)
+   this.paintedPorts=[]
    const sun=new T.DirectionalLight(0xffecd5,2.62);sun.position.set(-4,6,1)
    space.add(sun,new T.HemisphereLight(0xb4dfff,0x7bc0ff,1.79))
    // A curved luminous ribbon is drawn behind the stern, widening into a
@@ -3082,6 +3256,10 @@ class PlanetView {
    this.blend.add(new T.Mesh(page,this.fade))
    this.flat=new T.OrthographicCamera(-1,1,1,-1,0,1)
  }
+ preparePort(i){
+   this.paintPort??=makePortPainter(this.u)
+   return this.paintedPorts[i]??=this.paintPort(i)
+ }
  setPorts(world){
    if(this.sea===waters)return
    this.sea=waters
@@ -3092,12 +3270,15 @@ class PlanetView {
    const locations=[[-1.19,.57],[.68,-.63],[1.29,.49],[-.57,-.31],[.86,.16],[2.59,-.17],[-2.4,.45],[-.19,1.28]]
    for(const [i,[lon,lat]] of locations.entries()){
      const normal=new V(sin(lon)*cos(lat),sin(lat),cos(lon)*cos(lat))
-     const port=new T.Group()
-     for(const part of world.terrain[i].o.children.slice(0,2))port.add(part.clone())
-     port.position.copy(normal).multiplyScalar(.993)
+     const scale=[.0068,.0047,.0048,.0041,.0037,.006,.005,.004][i]
+     const port=this.u.b612.value?this.preparePort(i):new T.Group()
+     if(!this.u.b612.value){
+       for(const part of world.terrain[i].o.children.slice(0,2))port.add(part.clone())
+       glow(port,8,19,-6,15,0xffb747,.85)
+     }
+     port.position.copy(normal).multiplyScalar(this.u.b612.value?1:.993)
      port.quaternion.setFromUnitVectors(new V(0,1,0),normal)
-     port.scale.setScalar([.0068,.0047,.0048,.0041,.0037,.006,.005,.004][i])
-     glow(port,8,19,-6,15,0xffb747,.85)
+     port.scale.setScalar(scale)
      this.islands.add(port)
    }
  }
@@ -3106,6 +3287,9 @@ class PlanetView {
    const reduced=options.steady,fit=Math.min(1,aspect)
    const e=easeRange,skip=j.skip===null?1:1-e(j.skip,0,1.1)
    const mix=skip*e(t,1.34,2.3)*(1-e(t,13.18,14.24))
+   // Build one miniature per frame while the sea still fills the screen.
+   // setPorts completes the set if playback starts partway through a shot.
+   if(s.c===1&&this.paintedPorts.length<8)this.preparePort(this.paintedPorts.length)
    const pull=skip*e(t,.02,1.69)*(1-e(t,13.98,15.58))
    const far=e(t,2.55,4.33)*(1-e(t,11.55,13.04))
    const width=ren.domElement.width,height=ren.domElement.height
