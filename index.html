@@ -2948,7 +2948,7 @@ class PlanetView {
    const vertex=`varying vec2 uv0;
      void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}`
    const u=this.u={tm:{value:0},ratio:{value:1},grit:{value:bristles},paint:world.sky.material.uniforms.backdrop,
-     ready:world.sky.material.uniforms.backReady,disc:{value:new T.Vector3()},tint:{value:new T.Color()}}
+     ready:world.sky.material.uniforms.backReady,disc:{value:new T.Vector3()},tint:{value:new T.Color()},b612:{value:false}}
    const sky=new T.Mesh(page,new T.ShaderMaterial({uniforms:u,depthWrite:false,depthTest:false,vertexShader:vertex,
    fragmentShader:`
     varying vec2 uv0;
@@ -3007,8 +3007,33 @@ class PlanetView {
      fragmentShader:`
        uniform sampler2D paint,grit;
        uniform vec3 tint;
+       uniform bool b612;
        uniform float tm,ready;
        varying vec3 local,normalV,toEye;
+       // Overlap strips from the same moonless panorama as the sky. Bias
+       // the joins towards bright paint so individual dabs keep their edges.
+       vec3 nightSea(vec2 f, float offset){
+         vec2 uv=f*vec2(.54,.64-.085*f.y*f.y);
+         vec2 next=vec2(.47*f.x+.08*sign(f.y),uv.y-.338*sign(f.y));
+         vec3 a=texture2D(paint,vec2(.5+offset,.267)+uv).rgb;
+         vec3 b=texture2D(paint,vec2(.5,.267)+next).rgb;
+         float row=smoothstep(.14,.198,abs(uv.y)+.022*(b.b-a.b));
+         vec3 ink=mix(a,b,row);
+         float wash=dot(ink,vec3(.04,.15,.81));
+         vec3 sea=vec3(.001,.004,.023)+tint*wash*.98;
+         sea+=vec3(.013,.42,.69)*ink.g;
+         sea+=vec3(.23,.06,.29)*wash*wash;
+         sea=mix(sea,vec3(.94,.57,.16),ink.r*.8);
+         return mix(vec3(.024,.075,.22),sea,ready);
+       }
+       vec3 homeSea(vec3 p){
+         // A shallow turn in object space keeps the paint fixed during zooms.
+         float a=.9*exp(-dot(p.xy,p.xy)*3.8);
+         p.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xy;
+         vec3 w=pow(max(abs(p)-.42,0.),vec3(4.));
+         w/=w.x+w.y+w.z;
+         return w.z*nightSea(p.xy,-.012)+w.y*nightSea(vec2(p.x,-p.z),.03)+w.x*nightSea(vec2(-p.z,p.y),.009);
+       }
        vec3 strokes(vec2 f){
          vec2 uv=vec2(.259,.796)+f*vec2(.198,.163);
          vec3 ink=texture2D(paint,uv).rgb;
@@ -3020,8 +3045,12 @@ class PlanetView {
        }
        void main(){
          vec3 n=normalize(normalV),eye=normalize(toEye),p=normalize(local);
-         vec3 w=pow(abs(p),vec3(3.));w/=w.x+w.y+w.z;
-         vec3 col=w.z*strokes(p.xy)+w.y*strokes(p.zx)+w.x*strokes(vec2(-p.z,p.y));
+         vec3 col;
+         if(b612)col=homeSea(p);
+         else{
+           vec3 w=pow(abs(p),vec3(3.));w/=w.x+w.y+w.z;
+           col=w.z*strokes(p.xy)+w.y*strokes(p.zx)+w.x*strokes(vec2(-p.z,p.y));
+         }
          float sun=dot(n,normalize(vec3(-.66,.85,.24)));
          float h=1.-clamp(dot(n,eye),0.,1.);
          vec3 rim=mix(vec3(.027,.46,1.),vec3(1.,.69,.27),smoothstep(.35,.93,sun));
@@ -3059,6 +3088,7 @@ class PlanetView {
    this.islands.clear()
    const palette=[0x2d95f2,0x777ddc,0x1ab9cf,0x7067ca,0x479ccd,0x368fef]
    this.u.tint.value.setHex(palette[s.c])
+   this.u.b612.value=s.c===1
    const locations=[[-1.19,.57],[.68,-.63],[1.29,.49],[-.57,-.31],[.86,.16],[2.59,-.17],[-2.4,.45],[-.19,1.28]]
    for(const [i,[lon,lat]] of locations.entries()){
      const normal=new V(sin(lon)*cos(lat),sin(lat),cos(lon)*cos(lat))
