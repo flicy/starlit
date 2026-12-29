@@ -507,8 +507,12 @@ input[type=checkbox]{width:21px;height:21px;accent-color:#efd399}
 #feat{position:absolute;top:calc(max(var(--pad),env(safe-area-inset-top)) + 70px);left:var(--west);font-weight:600;letter-spacing:.15em;color:#ffe097;opacity:0;transform:translateY(9px);transition:opacity .3s,transform .4s}
 #feat:before{content:'✦';margin-right:9px;color:#fff0b5}
 #feat.seen{opacity:1;transform:none}
-#sights{position:absolute;bottom:calc(var(--south) + 125px);left:var(--west);padding:6px 9px;min-height:35px;letter-spacing:.04em;gap:5px;background:#08193397;border-bottom:1px solid #d8b6777d;color:#ffe9af;font:14px var(--serif)}
-#sights[aria-expanded=true]{background:#bf883c;color:white}
+#helmModes{position:absolute;bottom:calc(var(--south) + 125px);left:var(--west);display:flex;gap:7px}
+#helmModes button{padding:6px 9px;min-height:36px;letter-spacing:.04em;gap:5px;background:#081933af;border-bottom:1px solid #d8b6777d;color:#ffe9af;font:14px var(--serif)}
+#cruise span{display:flex;gap:4px;align-items:center}
+#cruise[aria-pressed=false] span:nth-child(2),#cruise[aria-pressed=true] span:first-child{display:none}
+#helmModes #cruise[aria-pressed=true]{color:#c0fff2;border-color:#94ebdb;background:#092b42cc}
+#helmModes #sights[aria-expanded=true]{background:#bf883c;color:white}
 #nearby{position:absolute;bottom:calc(var(--south) + 168px);left:var(--west);width:210px;background:#081427e8;backdrop-filter:blur(8px);border:1px solid #ebc47366;box-shadow:0 5px 26px #0005;padding:7px;border-radius:5px;animation:appearList .22s both}
 #nearby header,#nearby button{display:flex;width:100%;align-items:center;padding:7px 6px;gap:6px;letter-spacing:.045em;font:14px var(--serif);border-bottom:1px solid #87bff923}
 #nearby button:last-child{border-bottom:none}
@@ -525,22 +529,23 @@ input[type=checkbox]{width:21px;height:21px;accent-color:#efd399}
  #hud.keyHelp #tip{top:calc(var(--pad) + 108px);bottom:auto;left:var(--west);transform:none;text-align:left;max-width:25vw;font-size:12px;letter-spacing:.03em;color:#fce8c4}
 }
 @media(pointer:coarse),(max-width:700px),(max-height:520px){
- #sights{bottom:auto;top:calc(max(var(--pad),env(safe-area-inset-top)) + 175px);width:78px;font-size:13px}
- #sights kbd{display:none}
+ #helmModes{bottom:auto;top:calc(max(var(--pad),env(safe-area-inset-top)) + 175px);width:78px;flex-direction:column;gap:4px}
+ #helmModes button{font-size:13px;min-height:40px}
+ #helmModes kbd{display:none}
  #nearby{bottom:auto;top:calc(max(var(--pad),env(safe-area-inset-top)) + 88px);left:calc(var(--west) + 90px);width:190px}
  #nearby button{min-height:39px}
  #feat{top:36%;left:50%;transform:translateX(-50%);font-size:15px}
  #feat.seen{transform:translateX(-50%)}
 }
 @media(max-width:700px){
- #sights{top:calc(max(var(--pad),env(safe-area-inset-top)) + 157px);width:63px;padding:4px}
+ #helmModes{top:calc(max(var(--pad),env(safe-area-inset-top)) + 157px);width:63px}
+ #helmModes button{padding:4px}
  #nearby{left:calc(var(--west) + 65px);top:calc(max(var(--pad),env(safe-area-inset-top)) + 131px);width:min(190px,55vw)}
  #nearby button{font-size:13px;letter-spacing:0}
  #trick{right:calc(var(--east) + 75px);bottom:calc(var(--south) + 11px)}
  #hud #tip{max-width:36%;left:45%;text-wrap:balance}
 }
 @media(max-height:520px) and (orientation:landscape){
- #sights{top:146px;left:var(--west);width:65px;padding:4px}
  #nearby{top:70px;left:calc(var(--west) + 78px)}
  #nearby button,#nearby header{min-height:31px;padding:5px;font-size:13px}
  #trick{bottom:calc(var(--south) + 52px);right:calc(var(--east) + 137px)}
@@ -553,8 +558,16 @@ input[type=checkbox]{width:21px;height:21px;accent-color:#efd399}
 #hud #flash{transition:color .1s,box-shadow .1s,background .1s}
 #app.scenic #notice{top:5%;bottom:auto;white-space:nowrap;background:#0810298c}
 @media(max-height:520px) and (orientation:landscape){
- #sights{top:81px;left:calc(var(--west) + 72px)}
- #nearby{top:53px;left:calc(var(--west) + 141px)}
+ #helmModes{top:73px;left:calc(var(--west) + 82px);width:65px;gap:2px}
+ #helmModes button{min-height:34px;padding:4px}
+ #nearby{top:53px;left:calc(var(--west) + 153px)}
+ #hud #actions{top:max(40%,152px);flex-direction:row}
+}
+@media(max-width:700px) and (orientation:portrait){
+ #hud #actions{top:max(46%,calc(max(env(safe-area-inset-top),var(--pad)) + 248px))}
+}
+@media(pointer:coarse) and (min-width:701px) and (min-height:521px) and (max-height:640px){
+ #hud #actions{top:calc(max(env(safe-area-inset-top),var(--pad)) + 267px)}
 }
 @media(max-width:365px) and (orientation:portrait){
  #hud #tip{left:43%;max-width:28%}
@@ -665,7 +678,12 @@ input[type=checkbox]{width:21px;height:21px;accent-color:#efd399}
     <div id="chapter"></div>
     <button id="target" aria-label="切换领航"><b>↑</b><span id="distance"></span><span id="autoText"></span></button>
     <button id="map" title="星海图 (B)" aria-label="星海图"><canvas id="radar" width="176" height="176"></canvas><span>海图</span></button>
-    <button id="sights" title="切换航标 (Tab)" aria-label="切换航标" aria-expanded="false"><i data-icon="aim"></i><span>航标</span><kbd>Tab</kbd></button>
+    <div id="helmModes">
+      <button id="sights" title="切换航标 (Tab)" aria-label="切换航标" aria-expanded="false"><i data-icon="aim"></i><span>航标</span><kbd>Tab</kbd></button>
+      <button id="cruise" title="自动巡航 (P)" aria-label="自动巡航" aria-keyshortcuts="P" aria-pressed="false">
+        <span><i data-icon="boat"></i>巡航</span><span><i data-icon="pause"></i>停船</span><kbd>P</kbd>
+      </button>
+    </div>
     <nav id="nearby" aria-label="附近航标" hidden></nav>
     <div id="lensMenu" role="group" aria-label="镜头视角" hidden>
       <div id="angleList"></div>
@@ -2159,7 +2177,7 @@ function chart(){
  if(s.free)$('starsMap').onclick=()=>{keep();regions()}
 }
 function regions(){
- show('自 由 探 索','<div class="region-grid">'+Tale.map((ch,i)=>'<button class="region" data-sea="'+i+'"><span>'+ch.name+'</span><small>'+ch.title+'</small></button>').join('')+'</div><p>各星域分别存档，可从海图切换。主线进度不受影响。</p>','星 域 选 择')
+ show('自 由 探 索','<div class="region-grid">'+Tale.map((ch,i)=>'<button class="region" data-sea="'+i+'"><span>'+ch.name+'</span><small>'+ch.title+'</small></button>').join('')+'</div><p>各星域单独存档，不影响主线。'+(options.freeCruise?'松手自动巡航，点「停船」关闭。':'点「巡航」可自动前进。')+'</p>','星 域 选 择')
  document.querySelectorAll('[data-sea]').forEach(b=>{
    let i=+b.dataset.sea,k=Tale[i].sky
    b.style.backgroundImage='linear-gradient(90deg,#001632db,#11254c45),url("'+picture(['sky','dusk','dusk','eclipse','eclipse'][k])+'")'
@@ -3778,7 +3796,7 @@ let s,scene,waters,paused=false,mode='menu',route=[],elapsed=0,pulse=-100,shot=-
 let input={},stick=null,timer=0,toast=0,beat=-1,hold=0
 let mark=null,pilot=false,arrived=0,lineUntil=0,jump=0,upSpeed=0,walkCycle=0
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
-const options={autoReturn:true,depthOfField:true,hints:true,mute:false,bgm:.74,fx:.62,assist:false,steady:matchMedia('(prefers-reduced-motion: reduce)').matches}
+const options={autoReturn:true,depthOfField:true,hints:true,mute:false,bgm:.74,fx:.62,assist:false,freeCruise:true,storyCruise:false,steady:matchMedia('(prefers-reduced-motion: reduce)').matches}
 function read(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
 const old=read(PREF)
 if(old)for(let key of Object.keys(options)){
@@ -3846,6 +3864,7 @@ function enter(){
  if(s.free)route.push(...lane(s.c,1,s.choices).map(p=>({...p,idx:p.idx+35,got:s.marks.includes(p.idx+35)})))
  mark=Number.isInteger(s.mark)&&waters.ports[s.mark]?s.mark:null
  pilot=options.assist&&!s.free&&s.foot===null
+ cruise.reset()
  beat=(s.t>12&&s.stage==='sail'&&!s.free)?Math.min(4,Math.floor(s.t/14))-1:-1;arrived=elapsed;hold=elapsed;pulse=-100;lineUntil=elapsed+1;jump=upSpeed=0
  if(s.c===0&&s.half===0&&s.t<.01&&s.time<1&&!s.free)beat=-2
  shot=-100
@@ -3901,6 +3920,7 @@ function readStone(){
 function autopilot(){
  if(s.foot!==null)return
  pilot=!pilot
+ cruise.park()
  if(pilot){sightDeadline=0;faceTarget()}
  msg(pilot?'领航中 · 移动即可接管':'已停航，自由掌舵',2)
 }
@@ -3921,7 +3941,7 @@ function board(){
  s.cameraMode=close?2:1
  if(close){s.zoom=close;s.pitch=.115}
  lens.tween=null
- jump=upSpeed=0;clearInput();pilot=false;mark=null;scene.history=[]
+ jump=upSpeed=0;clearInput();pilot=false;cruise.park();mark=null;scene.history=[]
  flight.reset()
  flight.transfer=options.steady||close?0:1
  scene.lights.bloom(s,.85)
@@ -3973,6 +3993,61 @@ function altitudeFloor(hazard){
  }
  return floor
 }
+// Cruise follows the bow independently of the camera and waypoints.
+// Only the player's preference for each game mode is saved.
+const cruise={
+ start:0,parked:false,
+ get key(){return s.free?'freeCruise':'storyCruise'},
+ get enabled(){return options[this.key]&&!this.parked&&!pilot&&s.foot===null},
+ reset(){
+   // A voyage saved beside a pier should still be there when reopened.
+   this.parked=s.time>0&&s.y<=6&&waters.ports.some(p=>flat(s,p)<55)
+   this.start=elapsed+1.35
+ },
+ park(){this.parked=true},
+ toggle(){
+   if(s.foot!==null||flight.vista||paused||mode!=='sail')return
+   const on=!this.enabled
+   pilot=false;this.parked=false;this.start=elapsed
+   options[this.key]=on;prefs()
+   msg(on?'自动巡航 · 沿船头方向前行':'巡航已关闭 · 松手停船',1.8)
+ },
+ // Distance along the current course to the first shore, reef or boundary.
+ // Leave room to board. Ignore obstacles below or above the flight path.
+ clearance(x,z){
+   let room=Infinity
+   if(Math.abs(x)>.0001)room=(bounds.x-4-Math.sign(x)*s.x)/Math.abs(x)
+   if(Math.abs(z)>.0001)room=Math.min(room,((z<0?bounds.north+4:bounds.south-4)-s.z)/z)
+   function approach(p,r){
+     const u=p.x-s.x,v=p.z-s.z,along=u*x+v*z
+     if(along<=0||along>r+18)return
+     const across=u*z-v*x
+     if(Math.abs(across)<r)room=Math.min(room,along-Math.sqrt(r*r-across*across))
+   }
+   if(s.y<25)for(const p of waters.ports)approach(p,42)
+   for(const p of waters.reefs){
+     if(Math.abs(p.z-s.z)>100||s.y>p.y+20*p.scale+3||p.y>20&&s.y<p.y-10*p.scale)continue
+     approach(p,31*p.scale+5)
+   }
+   return room
+ },
+ thrust(steering){
+   if(steering){
+     // Hand off directly to the damped velocity integrator while underway.
+     this.parked=false;this.start=elapsed-1.2
+     return 0
+   }
+   if(!this.enabled||stick||elapsed<=this.start)return 0
+   if(!flight.air&&altitude()>.02){this.start=elapsed;return 0}
+   const room=this.clearance(sin(s.heading),-cos(s.heading))
+   if(room<.6){
+     this.park()
+     msg('已停船 · 转向后继续巡航',2.4)
+     return 0
+   }
+   return Math.min(room*.95,SPEED*.62*easeRange(elapsed-this.start,0,1.2))
+ }
+}
 // Manual vertical speeds in metres per second. The pilot tunes its own approach.
 const ASCENT=24,FAST_ASCENT=36,DESCENT=10
 function sail(dt){
@@ -3996,13 +4071,16 @@ function sail(dt){
  if(pilot&&!foot){
    const goal=objective(),remaining=flat(goal,s)
    if(goal.port!==undefined&&remaining<4){
-      pilot=false;msg('已到达 · 可停靠或登岛',3)
+      pilot=false;cruise.park();msg('已到达 · 可停靠或登岛',3)
    }else{
      // Catch the smaller lights on the way when they lie between the boat and the target.
      const star=route.find(g=>!g.got&&g.z<s.z-.8&&g.z>goal.z&&flat(g,s)<49&&Math.abs(g.x-s.x)<22)
      const to=mark===null&&star||goal,d=flat(to,s),k=Math.min(SPEED,d*3)/Math.max(.01,d)
      dx=(to.x-s.x)*k;dz=(to.z-s.z)*k;dy=clamp((to.y-s.y)*2,-10,10)
    }
+ }else if(!foot){
+   const thrust=cruise.thrust(strafe||forward)
+   if(thrust){dx=sin(s.heading)*thrust;dz=-cos(s.heading)*thrust}
  }
  if(!foot&&s.c===3&&!pilot&&(forward||strafe))dx+=sin(elapsed*.87)*2.22
  // On an unpowered descent, glide clear of solid ground. The player's
@@ -4064,6 +4142,10 @@ function hud(){
  $('target').classList.toggle('on',pilot)
  $('distance').textContent=goal.name+' · '+Math.round(dist)+' m'
  $('autoText').textContent=foot?'':pilot?'停航':'领航'
+ const cruising=cruise.enabled
+ $('cruise').hidden=foot
+ $('cruise').setAttribute('aria-pressed',String(cruising))
+ $('cruise').title=cruising?'关闭自动巡航 (P)':'沿船头方向自动巡航 (P)'
  const ready=!foot&&route.some(g=>g.big&&!g.got&&vdist(g,s)<(options.assist?43:33))
  $('flash').classList.toggle('ready',ready)
  $('lift').hidden=foot
@@ -4076,6 +4158,7 @@ function hud(){
  canDock()?'可继续探索，随时停靠':ready?(touch?'点「灯语」点亮金环':'空格点灯 · 穿环也可点亮'):
  motion.avoiding?'避开岛礁 · 滑向海面':motion.falling?(touch?'正在降落 · 三连展翼接住飞舟':'正在降落 · 三连空格重新展翼'):
  flight.air?(touch?'长按爬升 · 三连收翼 · 十连俯瞰星球':'按住空格爬升 · 三连收翼 · 十连俯瞰星球'):
+ cruising?(touch?'自动巡航 · 点「停船」关闭':'自动巡航 · 移动接管 · P 停船'):
  age<16?(touch?(age<6?'摇杆移动 · 滑动环视':'连点三次灯语展翼'):'1–8 切换视角 · 拖动环视 · 滚轮缩放'):
  free?'自由探索 · 海图可切换星域':s.lit<quota()?'还需点亮 '+(quota()-s.lit)+' 盏灯 · 海图可选目的地':'已点亮航路 · 前往码头'
  flightHUD()
@@ -4222,7 +4305,7 @@ function hide(){
  if(returnFocus&&mode!=='sail')returnFocus.focus({preventScroll:true})
 }
 function manual(){
- show('航 行 手 册','<div class="log"><b>飞行员的手记</b><br>'+premise+' 沿途的「我」是飞行员。按 N 或从暂停菜单读手记。</div><div class="log"><b>掌舵</b><br>WASD、方向键或摇杆控制平面移动。松手停船，E 升 Q 降，按住 Shift 可加速航行和爬升。手机用右侧升降键，同时按住双箭头可加速爬升。H 收起或显示按键提示。<br><b>镜头</b><br>点右上「视角」或按数字键，1 背后、2 越肩、3 侧拍、4 正面、5 仰拍、6 俯拍、7 环绕、8 剧场。横拖环视，上拖仰拍，下拖俯拍，滚轮或双指缩放。关掉「松手回正」可保留手动角度，环绕也会停下。V 正面，C 回正，R 看向目标，T 隐藏界面，再按一次或轻触恢复。J / L 左右转，I / K 俯仰。</div><div class="log"><b>星翼与特技</b><br>空格或「灯语」可以跃起并点灯。连按三次展开星翼，按住爬升，松开滑翔，再连按三次收翼降落。下落时可再次展翼，或按 E 拉起。单独按 E 时星翼提供临时升力，松手后自动降落。遇到岛礁会滑向海面，手动转向可接管。<br><b>星球俯瞰</b><br>在船上快速连按 10 次空格，或连续点 10 次灯语。第 4 下起显示进度。拖动或用方向键转动星球，滚轮或双指缩放。绕行一圈后自动展翼滑翔，按 Esc 或轻触画面可以提前返回。<br><b>特技</b><br>按 X 或点旋转图标侧翻，搭配前后方向翻筋斗，左右方向转体。手动升降优先。开启「减少晃动」会缩小跳跃并用轻倾替代翻转。</div><div class="log"><b>点灯</b><br>沿星光穿越金环。靠近时，按空格或轻触右下角「灯语」也能点灯。星光积 1 格，灯环积 3 格，完成特技积 2 格。蓄满 6 格时，船后亮起六秒星潮。靠近岛上星碑收集批注，按 R 或点导航箭头重读。错过的灯可在靠岸前补点。</div><div class="log"><b>停泊</b><br>Tab 或「航标」轮选岛屿，点岛名可转向查看。B 打开海图。G 或点击航标领航。靠近海图上的岛屿按 F 登岛或回船，步行时空格跳跃。在目标码头按回车推进故事。Esc 暂停，M 静音。</div><div class="row"><button class="primary" id="back">知道了</button></div>')
+ show('航 行 手 册','<div class="log"><b>飞行员的手记</b><br>'+premise+' 沿途的「我」是飞行员。按 N 或从暂停菜单读手记。</div><div class="log"><b>掌舵</b><br>WASD、方向键或摇杆控制平面移动。E 升 Q 降，按住 Shift 可加速航行和爬升。手机用右侧升降键，同时按住双箭头可加速爬升。H 收起或显示按键提示。<br><b>自动巡航</b><br>自由探索默认开启，主线默认关闭。按 P 或点「巡航／停船」切换。巡航时松开方向键或摇杆，飞舟沿船头方向前进。拖动镜头可环视，手动转向后松手会沿新方向继续。遇到挡路的岛礁或海域边缘会减速停船。<br><b>镜头</b><br>点右上「视角」或按数字键，1 背后、2 越肩、3 侧拍、4 正面、5 仰拍、6 俯拍、7 环绕、8 剧场。横拖环视，上拖仰拍，下拖俯拍，滚轮或双指缩放。关掉「松手回正」可保留手动角度，环绕也会停下。V 正面，C 回正，R 看向目标，T 隐藏界面，再按一次或轻触恢复。J / L 左右转，I / K 俯仰。</div><div class="log"><b>星翼与特技</b><br>空格或「灯语」可以跃起并点灯。连按三次展开星翼，按住爬升，松开滑翔，再连按三次收翼降落。下落时可再次展翼，或按 E 拉起。单独按 E 时星翼提供临时升力，松手后自动降落。遇到岛礁会滑向海面，手动转向可接管。<br><b>星球俯瞰</b><br>在船上快速连按 10 次空格，或连续点 10 次灯语。第 4 下起显示进度。拖动或用方向键转动星球，滚轮或双指缩放。绕行一圈后自动展翼滑翔，按 Esc 或轻触画面可以提前返回。<br><b>特技</b><br>按 X 或点旋转图标侧翻，搭配前后方向翻筋斗，左右方向转体。手动升降优先。开启「减少晃动」会缩小跳跃并用轻倾替代翻转。</div><div class="log"><b>点灯</b><br>沿星光穿越金环。靠近时，按空格或轻触右下角「灯语」也能点灯。星光积 1 格，灯环积 3 格，完成特技积 2 格。蓄满 6 格时，船后亮起六秒星潮。靠近岛上星碑收集批注，按 R 或点导航箭头重读。错过的灯可在靠岸前补点。</div><div class="log"><b>停泊</b><br>Tab 或「航标」轮选岛屿，点岛名可转向查看。B 打开海图。G 或点击航标领航。靠近海图上的岛屿按 F 登岛或回船，步行时空格跳跃。在目标码头按回车推进故事。Esc 暂停，M 静音。</div><div class="row"><button class="primary" id="back">知道了</button></div>')
  $('back').onclick=hide
 }
 function settings(){
@@ -4610,6 +4693,7 @@ $('front').onclick=view
 $('rear').onclick=()=>lens.choose(1,true)
 $('course').onclick=faceTarget
 $('target').onclick=()=>{if(s.foot!==null)faceTarget();else autopilot()}
+$('cruise').onclick=()=>cruise.toggle()
 $('map').onclick=chart
 $('land').onclick=board
 $('dockBtn').onclick=dockNow
@@ -4628,10 +4712,10 @@ $('quiet').onclick=relax
 const keyAction={
  KeyT:relax,KeyH:toggleHints,KeyX:()=>flight.trick(),KeyN:()=>notebook(),
  KeyC:()=>lens.choose(1,true),KeyV:view,KeyR:faceTarget,
- KeyF:board,KeyG:autopilot,KeyB:chart,Enter:dockNow,
+ KeyF:board,KeyG:autopilot,KeyP:()=>cruise.toggle(),KeyB:chart,Enter:dockNow,
  Minus:()=>zoom(1.18),Equal:()=>zoom(.84)
 }
-const hintTargets={KeyF:'land',KeyX:'trick',KeyE:'ascend',KeyQ:'descend',ShiftLeft:'boost',KeyT:'quiet',KeyC:'rear',KeyR:'course',KeyV:'front',KeyB:'map',KeyM:'mute',Tab:'sights',KeyG:'target'}
+const hintTargets={KeyF:'land',KeyX:'trick',KeyE:'ascend',KeyQ:'descend',ShiftLeft:'boost',KeyT:'quiet',KeyC:'rear',KeyR:'course',KeyV:'front',KeyB:'map',KeyM:'mute',Tab:'sights',KeyG:'target',KeyP:'cruise'}
 const aliases={ShiftRight:'ShiftLeft',ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'}
 function keyLight(e){
  if(e.type==='keydown'&&(mode!=='sail'||paused||e.metaKey||e.altKey||e.ctrlKey))return
